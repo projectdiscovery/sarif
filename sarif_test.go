@@ -271,17 +271,8 @@ func TestExportNormalizesValidatorCriticalFields(t *testing.T) {
 		t.Fatalf("expected rule name to be preserved")
 	}
 
-	if _, ok := run["versionControlProvenance"]; !ok {
-		t.Fatalf("expected versionControlProvenance to be populated")
-	}
-	versionControlProvenance := run["versionControlProvenance"].([]any)
-	if len(versionControlProvenance) == 0 {
-		t.Fatalf("expected at least one versionControlProvenance entry")
-	}
-	firstVersionControl := versionControlProvenance[0].(map[string]any)
-	mappedTo := firstVersionControl["mappedTo"].(map[string]any)
-	if strings.TrimSpace(mappedTo["uriBaseId"].(string)) == "" {
-		t.Fatalf("expected versionControlProvenance.mappedTo.uriBaseId to be populated")
+	if provenance, ok := run["versionControlProvenance"]; ok {
+		t.Fatalf("expected no versionControlProvenance when the caller sets none, got %v", provenance)
 	}
 
 	results := run["results"].([]any)
@@ -420,5 +411,41 @@ func TestExportWithOptionsCanDisableNormalization(t *testing.T) {
 	}
 	if unnormalizedURI != "/" {
 		t.Fatalf("expected unnormalized export to preserve original URI")
+	}
+}
+
+func TestExportKeepsCallerVersionControlProvenance(t *testing.T) {
+	report := sarif.NewReport()
+	report.Sarif.Runs = append(report.Sarif.Runs, sarif.Run{
+		Tool: sarif.Tool{Driver: sarif.ToolComponent{
+			Name:           "Nuclei",
+			InformationUri: "https://github.com/projectdiscovery/nuclei",
+		}},
+		VersionControlProvenance: []sarif.VersionControlDetail{
+			{RepositoryURI: "https://github.com/example/app"},
+		},
+	})
+
+	out, err := report.Export()
+	if err != nil {
+		t.Fatalf("failed to export report: %v", err)
+	}
+
+	var data map[string]any
+	if err := json.Unmarshal(out, &data); err != nil {
+		t.Fatalf("failed to decode exported report: %v", err)
+	}
+	run := data["runs"].([]any)[0].(map[string]any)
+	provenance, ok := run["versionControlProvenance"].([]any)
+	if !ok || len(provenance) != 1 {
+		t.Fatalf("expected the caller's single versionControlProvenance entry, got %v", run["versionControlProvenance"])
+	}
+	detail := provenance[0].(map[string]any)
+	if detail["repositoryUri"] != "https://github.com/example/app" {
+		t.Fatalf("expected the caller's repositoryUri to be kept, got %v", detail["repositoryUri"])
+	}
+	mappedTo := detail["mappedTo"].(map[string]any)
+	if strings.TrimSpace(mappedTo["uriBaseId"].(string)) == "" {
+		t.Fatalf("expected versionControlProvenance.mappedTo.uriBaseId to be populated")
 	}
 }
