@@ -449,3 +449,38 @@ func TestExportKeepsCallerVersionControlProvenance(t *testing.T) {
 		t.Fatalf("expected versionControlProvenance.mappedTo.uriBaseId to be populated")
 	}
 }
+
+func TestExportDoesNotFillCallerRepositoryURI(t *testing.T) {
+	report := sarif.NewReport()
+	report.Sarif.Runs = append(report.Sarif.Runs, sarif.Run{
+		Tool: sarif.Tool{Driver: sarif.ToolComponent{
+			Name:           "Nuclei",
+			InformationUri: "https://github.com/projectdiscovery/nuclei",
+		}},
+		VersionControlProvenance: []sarif.VersionControlDetail{
+			{RevisionID: "abc"},
+		},
+	})
+
+	out, err := report.Export()
+	if err != nil {
+		t.Fatalf("failed to export report: %v", err)
+	}
+
+	var data map[string]any
+	if err := json.Unmarshal(out, &data); err != nil {
+		t.Fatalf("failed to decode exported report: %v", err)
+	}
+	run := data["runs"].([]any)[0].(map[string]any)
+	provenance, ok := run["versionControlProvenance"].([]any)
+	if !ok || len(provenance) != 1 {
+		t.Fatalf("expected the caller's single versionControlProvenance entry, got %v", run["versionControlProvenance"])
+	}
+	detail := provenance[0].(map[string]any)
+	if uri, ok := detail["repositoryUri"]; ok {
+		t.Fatalf("expected no repositoryUri for an entry without one, got %v", uri)
+	}
+	if detail["revisionId"] != "abc" {
+		t.Fatalf("expected the caller's revisionId to be kept, got %v", detail["revisionId"])
+	}
+}
