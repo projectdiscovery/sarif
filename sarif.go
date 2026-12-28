@@ -216,24 +216,17 @@ func normalizeToolComponent(component *ToolComponent) {
 	}
 }
 
+// versionControlProvenanceCheck fills in the details of the version control
+// entries that the caller set. It adds none of its own and never fills in a
+// repositoryUri: the entry describes the analyzed code, and the tool's
+// repository is not where that code lives.
 func versionControlProvenanceCheck(run *Run) {
-	repositoryURI := strings.TrimSpace(run.Tool.Driver.InformationUri)
-	if repositoryURI == "" {
-		repositoryURI = strings.TrimSpace(run.Tool.Driver.DownloadUri)
-	}
-	if repositoryURI == "" {
-		repositoryURI = defaultToolInfoURI
-	}
-
 	if len(run.VersionControlProvenance) == 0 {
-		detail := VersionControlDetail{RepositoryURI: repositoryURI}
-		normalizeVersionControlDetail(&detail, repositoryURI)
-		run.VersionControlProvenance = []VersionControlDetail{detail}
 		return
 	}
 
 	for i := range run.VersionControlProvenance {
-		normalizeVersionControlDetail(&run.VersionControlProvenance[i], repositoryURI)
+		normalizeVersionControlDetail(&run.VersionControlProvenance[i], "")
 	}
 }
 
