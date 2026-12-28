@@ -217,23 +217,12 @@ func normalizeToolComponent(component *ToolComponent) {
 }
 
 func versionControlProvenanceCheck(run *Run) {
-	repositoryURI := strings.TrimSpace(run.Tool.Driver.InformationUri)
-	if repositoryURI == "" {
-		repositoryURI = strings.TrimSpace(run.Tool.Driver.DownloadUri)
-	}
-	if repositoryURI == "" {
-		repositoryURI = defaultToolInfoURI
-	}
-
 	if len(run.VersionControlProvenance) == 0 {
-		detail := VersionControlDetail{RepositoryURI: repositoryURI}
-		normalizeVersionControlDetail(&detail, repositoryURI)
-		run.VersionControlProvenance = []VersionControlDetail{detail}
 		return
 	}
 
 	for i := range run.VersionControlProvenance {
-		normalizeVersionControlDetail(&run.VersionControlProvenance[i], repositoryURI)
+		normalizeVersionControlDetail(&run.VersionControlProvenance[i], "")
 	}
 }
 

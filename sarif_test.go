@@ -271,17 +271,8 @@ func TestExportNormalizesValidatorCriticalFields(t *testing.T) {
 		t.Fatalf("expected rule name to be preserved")
 	}
 
-	if _, ok := run["versionControlProvenance"]; !ok {
-		t.Fatalf("expected versionControlProvenance to be populated")
-	}
-	versionControlProvenance := run["versionControlProvenance"].([]any)
-	if len(versionControlProvenance) == 0 {
-		t.Fatalf("expected at least one versionControlProvenance entry")
-	}
-	firstVersionControl := versionControlProvenance[0].(map[string]any)
-	mappedTo := firstVersionControl["mappedTo"].(map[string]any)
-	if strings.TrimSpace(mappedTo["uriBaseId"].(string)) == "" {
-		t.Fatalf("expected versionControlProvenance.mappedTo.uriBaseId to be populated")
+	if _, ok := run["versionControlProvenance"]; ok {
+		t.Fatalf("expected versionControlProvenance to be omitted when the caller did not set it")
 	}
 
 	results := run["results"].([]any)
